@@ -33,11 +33,15 @@ load_dotenv(BASE_DIR / '.env')
 # hardcoded here so it cannot be committed to source control.
 SECRET_KEY = os.getenv('SECRET_KEY')
 if not SECRET_KEY:
-    raise ImproperlyConfigured(
-        "SECRET_KEY is not set. Add SECRET_KEY=<value> to the .env file "
-        "(generate one with: python -c \"from django.core.management.utils "
-        "import get_random_secret_key; print(get_random_secret_key())\")."
-    )
+    raise ImproperlyConfigured("SECRET_KEY environment variable is missing.")
+
+DEBUG = os.getenv("DEBUG", "False").lower() == "true"
+
+ALLOWED_HOSTS = [
+    "localhost",
+    "127.0.0.1",
+    "https://pahadi-rovers-backend.onrender.com",
+]
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
@@ -107,19 +111,37 @@ WSGI_APPLICATION = 'pahadi_rouver.wsgi.application'
 # Production database (pahadi_rovers_prod) is intentionally NOT referenced here.
 
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.getenv('DB_NAME'),
-        'USER': os.getenv('DB_USER'),
-        'PASSWORD': os.getenv('DB_PASSWORD'),
-        'HOST': os.getenv('DB_HOST'),
-        'PORT': os.getenv('DB_PORT', '5432'),
-        'OPTIONS': {
-            'sslmode': 'require',
-        },
+
+# Database configuration
+
+if os.getenv("RENDER"):
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ["DB_NAME"],
+            "USER": os.environ["DB_USER"],
+            "PASSWORD": os.environ["DB_PASSWORD"],
+            "HOST": os.environ["DB_HOST"],
+            "PORT": os.getenv("DB_PORT", "5432"),
+            "CONN_MAX_AGE": 60,
+            "OPTIONS": {
+                "sslmode": "require",
+            },
+        }
     }
-}
+else:
+    # Local development database through SSH tunnel
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.getenv("DB_NAME", "pahadi_rovers_dev"),
+            "USER": os.getenv("DB_USER", "pahadi_dev"),
+            "PASSWORD": os.getenv("DB_PASSWORD", ""),
+            "HOST": os.getenv("DB_HOST", "127.0.0.1"),
+            "PORT": os.getenv("DB_PORT", "15432"),
+        }
+    }
+
 
 
 # DATABASES = {
